@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Super Snake</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+</head>
+<body>
+    <div id="game-wrapper">
+        <div id="hud">
+            <div class="hud-item">LEVEL: <span id="level-display">1</span></div>
+            <div class="hud-item">SCORE: <span id="score-display">0</span></div>
+            <div class="hud-item">POWER: <span id="power-display">NONE</span></div>
+        </div>
+        
+        <div id="game-container">
+            <canvas id="game-canvas"></canvas>
+
+            <div id="start-screen" class="screen-overlay" style="display: flex;">
+                <h1>SUPER SNAKE</h1>
+                <p>Use Arrows or WASD to move.<br><br>Collect items for power-ups!</p>
+                <button id="start-btn" class="btn">START GAME</button>
+            </div>
+
+            <div id="game-over-screen" class="screen-overlay">
+                <h1>GAME OVER</h1>
+                <p>Score: <span id="final-score">0</span></p>
+                <button id="restart-btn" class="btn">TRY AGAIN</button>
+            </div>
+            
+            <div id="level-screen" class="screen-overlay">
+                <h1>LEVEL CLEAR</h1>
+                <p>Get ready for next level...</p>
+            </div>
+        </div>
+    </div>
+    
+    <script type="module" src="js/main.js"></script>
+</body>
+</html>
