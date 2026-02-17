@@ -16,3 +16,12 @@ export const COLORS = {
     WALL: '#555',
     BACKGROUND: '#000'
 };
+
+export const FRUIT_TYPES = ['🍎', '🍌', '🍇', '🍊', '🍓', '🍒', '🍑', '🍍'];
+
+export const SPECIAL_TYPES = {
+    MAGNET: '🧲',
+    DOUBLE: '💎',
+    INVINCIBLE: '⭐',
+    SLOW: '❄️'
+};

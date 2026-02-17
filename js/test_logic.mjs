@@ -57,4 +57,21 @@ assert(levelManager.getCurrentLevel().id === 1, "Initial level ID 1");
 levelManager.advance();
 assert(levelManager.currentLevelIndex === 1, "Level should advance");
 
+// Test Food Manager Collision with Radius
+const foodManager = new FoodManager();
+foodManager.items.push({ x: 10, y: 10, type: '🍎' }); // Add dummy item
+
+// Direct hit (radius 0)
+const hit = foodManager.checkCollision({ x: 10, y: 10 }, 0);
+assert(hit && hit.type === '🍎', "Should collide with food directly");
+assert(foodManager.items.length === 0, "Food should be removed");
+
+// Radius hit
+foodManager.items.push({ x: 12, y: 10, type: '🍌' }); // 2 units away
+const miss = foodManager.checkCollision({ x: 10, y: 10 }, 0); // Radius 0
+assert(!miss, "Should not collide with radius 0");
+
+const hitRadius = foodManager.checkCollision({ x: 10, y: 10 }, 2); // Radius 2
+assert(hitRadius && hitRadius.type === '🍌', "Should collide with radius 2");
+
 console.log("All tests passed!");

@@ -1,32 +1,41 @@
-import { GRID_SIZE, CANVAS_WIDTH, CANVAS_HEIGHT, COLORS } from './constants.js';
+import { GRID_SIZE, CANVAS_WIDTH, CANVAS_HEIGHT, COLORS, FRUIT_TYPES, SPECIAL_TYPES } from './constants.js';
 
 export class FoodManager {
     constructor() {
         this.items = [];
-        this.maxItems = 3;
+        this.maxItems = 5;
         this.spawnTimer = 0;
     }
 
-    // Types: 'apple', 'speed_slow', 'ghost', 'cut'
     spawn(snakeBody, walls) {
-        // Always ensure at least one apple exists
-        const hasApple = this.items.some(i => i.type === 'apple');
+        // Always ensure at least one fruit exists
+        const hasFruit = this.items.some(i => FRUIT_TYPES.includes(i.type));
         
-        if (!hasApple) {
-            this.addItem('apple', snakeBody, walls);
+        if (!hasFruit) {
+            this.addItem(this.getRandomFruit(), snakeBody, walls);
         }
 
         // Randomly spawn other items
-        if (this.items.length < this.maxItems && Math.random() < 0.01) {
+        // Increased chance to 10%
+        if (this.items.length < this.maxItems && Math.random() < 0.1) {
             const rand = Math.random();
-            let type = 'apple';
-            if (rand < 0.6) type = 'apple';
-            else if (rand < 0.75) type = 'speed_slow';
-            else if (rand < 0.9) type = 'ghost';
-            else type = 'cut';
+            let type;
+
+            // 70% chance for another fruit
+            if (rand < 0.7) {
+                type = this.getRandomFruit();
+            } else {
+                // 30% chance for special
+                const specialValues = Object.values(SPECIAL_TYPES);
+                type = specialValues[Math.floor(Math.random() * specialValues.length)];
+            }
             
             this.addItem(type, snakeBody, walls);
         }
+    }
+
+    getRandomFruit() {
+        return FRUIT_TYPES[Math.floor(Math.random() * FRUIT_TYPES.length)];
     }
 
     addItem(type, snakeBody, walls) {
@@ -66,8 +75,15 @@ export class FoodManager {
         }
     }
 
-    checkCollision(head) {
-        const index = this.items.findIndex(i => i.x === head.x && i.y === head.y);
+    checkCollision(head, radius = 0) {
+        const index = this.items.findIndex(i => {
+             const dx = Math.abs(i.x - head.x);
+             const dy = Math.abs(i.y - head.y);
+             // Chebyshev distance for square radius
+             const dist = Math.max(dx, dy);
+             return dist <= radius;
+        });
+
         if (index !== -1) {
             const item = this.items[index];
             this.items.splice(index, 1);
@@ -78,38 +94,15 @@ export class FoodManager {
 
     draw(ctx) {
         this.items.forEach(item => {
-            let color = COLORS.FOOD_APPLE;
-            if (item.type === 'speed_slow') color = '#00ffff'; // Cyan
-            if (item.type === 'ghost') color = '#ffffff'; // White
-            if (item.type === 'cut') color = '#ff00ff'; // Magenta
-
-            ctx.fillStyle = color;
-            
-            // Draw different shapes based on type
             const x = item.x * GRID_SIZE;
             const y = item.y * GRID_SIZE;
             const size = GRID_SIZE;
 
-            if (item.type === 'apple') {
-                // Circle
-                ctx.beginPath();
-                ctx.arc(x + size/2, y + size/2, size/2 - 2, 0, Math.PI * 2);
-                ctx.fill();
-            } else {
-                // Square for powerups
-                ctx.fillRect(x + 2, y + 2, size - 4, size - 4);
-                
-                // Add a letter/symbol
-                ctx.fillStyle = '#000';
-                ctx.font = '12px Arial';
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
-                let symbol = '';
-                if (item.type === 'speed_slow') symbol = 'S';
-                if (item.type === 'ghost') symbol = 'G';
-                if (item.type === 'cut') symbol = 'X';
-                ctx.fillText(symbol, x + size/2, y + size/2);
-            }
+            ctx.font = `${size}px Arial`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            // type is the Emoji itself
+            ctx.fillText(item.type, x + size/2, y + size/2 + 2); // +2 for vertical centering adjustment
         });
     }
     

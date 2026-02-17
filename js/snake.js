@@ -13,18 +13,20 @@ export class Snake {
         ];
         this.direction = { x: 1, y: 0 }; // Moving right
         this.growCount = 0;
+
+        // Power-ups
         this.isGhost = false;
-        this.ghostTimer = 0;
+
         this.speedMultiplier = 1;
         this.speedTimer = 0;
+
+        this.magnetTimer = 0;
+        this.doubleScoreTimer = 0;
+        this.invincibleTimer = 0;
     }
 
     update(nextDirection) {
-        // Prevent 180 turn is handled by InputHandler mostly, but good to check here too if needed.
-        // But since InputHandler gives us the next valid direction based on current, we just take it.
-        
         if (nextDirection) {
-            // Check again to be safe against 180 turns if InputHandler logic is loose
             if (nextDirection.x !== -this.direction.x || nextDirection.y !== -this.direction.y) {
                  this.direction = nextDirection;
             }
@@ -33,11 +35,6 @@ export class Snake {
         const head = { ...this.body[0] };
         head.x += this.direction.x;
         head.y += this.direction.y;
-
-        // Wall wrapping or death? Plan said "collision with walls ends game".
-        // But let's implementing wrapping as an option or death.
-        // For now, simple boundary check (death) will be handled by game loop checking `checkCollision`.
-        // However, let's keep the coordinate update simple here.
 
         this.body.unshift(head);
 
@@ -48,11 +45,18 @@ export class Snake {
         }
         
         // Handle powerup timers
-        if (this.ghostTimer > 0) this.ghostTimer--;
-        else this.isGhost = false;
-        
         if (this.speedTimer > 0) this.speedTimer--;
         else this.speedMultiplier = 1;
+
+        if (this.magnetTimer > 0) this.magnetTimer--;
+        if (this.doubleScoreTimer > 0) this.doubleScoreTimer--;
+
+        if (this.invincibleTimer > 0) {
+            this.invincibleTimer--;
+            this.isGhost = true; // Invincibility implies ghost for walls/self
+        } else {
+            this.isGhost = false;
+        }
     }
 
     grow(amount = 1) {
@@ -60,7 +64,6 @@ export class Snake {
     }
 
     shrink(amount = 1) {
-        // Remove from tail, but keep at least 3 segments
         for (let i = 0; i < amount; i++) {
             if (this.body.length > 3) {
                 this.body.pop();
@@ -68,7 +71,7 @@ export class Snake {
         }
     }
 
-    checkCollision(width, height) { // width/height in grid units
+    checkCollision(width, height) {
         const head = this.body[0];
 
         // Wall collision
@@ -77,12 +80,12 @@ export class Snake {
                 return true;
             }
         } else {
-            // Wrap around if ghost
+            // Wrap around if ghost/invincible
             if (head.x < 0) head.x = width - 1;
             if (head.x >= width) head.x = 0;
             if (head.y < 0) head.y = height - 1;
             if (head.y >= height) head.y = 0;
-            this.body[0] = head; // Update head position for wrapping
+            this.body[0] = head;
         }
 
         // Self collision
@@ -95,7 +98,7 @@ export class Snake {
         return false;
     }
     
-    checkWallCollision(walls) { // walls is array of {x, y}
+    checkWallCollision(walls) {
          if (this.isGhost) return false;
          
          const head = this.body[0];
@@ -103,16 +106,36 @@ export class Snake {
     }
 
     draw(ctx) {
-        ctx.fillStyle = this.isGhost ? 'rgba(0, 255, 255, 0.5)' : '#00ff00';
-        
+        let headColor = '#00ff00';
+        let bodyColor = '#00cc00';
+
+        if (this.invincibleTimer > 0) {
+            // Flash gold/white
+            headColor = Math.floor(Date.now() / 100) % 2 === 0 ? '#ffd700' : '#ffffff';
+            bodyColor = '#ffffaa';
+        } else if (this.isGhost) {
+            headColor = 'rgba(200, 255, 255, 0.8)';
+            bodyColor = 'rgba(0, 200, 200, 0.3)';
+        } else if (this.doubleScoreTimer > 0) {
+            headColor = '#ff00ff'; // Purple for double score
+            bodyColor = '#cc00cc';
+        }
+
+        // Draw magnet effect
+        if (this.magnetTimer > 0) {
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+            ctx.lineWidth = 1;
+            const range = 3 * GRID_SIZE; // 3 blocks radius
+            const cx = this.body[0].x * GRID_SIZE + GRID_SIZE/2;
+            const cy = this.body[0].y * GRID_SIZE + GRID_SIZE/2;
+
+            ctx.beginPath();
+            ctx.rect(cx - range, cy - range, range * 2, range * 2);
+            ctx.stroke();
+        }
+
         this.body.forEach((segment, index) => {
-            if (index === 0) {
-                 // Head
-                 ctx.fillStyle = this.isGhost ? 'rgba(200, 255, 255, 0.8)' : '#00ff00';
-            } else {
-                 // Body
-                 ctx.fillStyle = this.isGhost ? 'rgba(0, 200, 200, 0.3)' : '#00cc00';
-            }
+            ctx.fillStyle = index === 0 ? headColor : bodyColor;
             
             ctx.fillRect(
                 segment.x * GRID_SIZE, 

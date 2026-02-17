@@ -1,4 +1,4 @@
-import { CANVAS_WIDTH, CANVAS_HEIGHT, GRID_SIZE, COLORS } from './constants.js';
+import { CANVAS_WIDTH, CANVAS_HEIGHT, GRID_SIZE, COLORS, FRUIT_TYPES, SPECIAL_TYPES } from './constants.js';
 import { Snake } from './snake.js';
 import { InputHandler } from './input.js';
 import { LevelManager } from './level.js';
@@ -110,7 +110,8 @@ function update() {
     }
 
     // Check Food Collision
-    const item = foodManager.checkCollision(snake.body[0]);
+    const radius = snake.magnetTimer > 0 ? 3 : 0;
+    const item = foodManager.checkCollision(snake.body[0], radius);
     if (item) {
         handleItem(item);
     }
@@ -124,28 +125,34 @@ function update() {
 function handleItem(item) {
     // Particle effect at item location
     let color = COLORS.FOOD_APPLE;
-    if (item.type === 'speed_slow') color = '#00ffff';
-    if (item.type === 'ghost') color = '#ffffff';
-    if (item.type === 'cut') color = '#ff00ff';
+
+    // Determine color for particles
+    if (FRUIT_TYPES.includes(item.type)) color = '#00ff00';
+    else if (item.type === SPECIAL_TYPES.SLOW) color = '#00ffff';
+    else if (item.type === SPECIAL_TYPES.INVINCIBLE) color = '#ffffff';
+    else if (item.type === SPECIAL_TYPES.DOUBLE) color = '#ff00ff';
+    else if (item.type === SPECIAL_TYPES.MAGNET) color = '#8888ff';
     
     particles.emit(item.x * GRID_SIZE + GRID_SIZE/2, item.y * GRID_SIZE + GRID_SIZE/2, color, 20);
 
-    if (item.type === 'apple') {
+    if (FRUIT_TYPES.includes(item.type)) {
         snake.grow();
-        score += 10;
+        const points = snake.doubleScoreTimer > 0 ? 20 : 10;
+        score += points;
         
         // Check Level Advance
         if (score >= levelManager.getCurrentLevel().targetScore) {
             levelAdvance();
         }
-    } else if (item.type === 'speed_slow') {
+    } else if (item.type === SPECIAL_TYPES.SLOW) {
         snake.speedMultiplier = 0.5;
         snake.speedTimer = 50;
-    } else if (item.type === 'ghost') {
-        snake.isGhost = true;
-        snake.ghostTimer = 50;
-    } else if (item.type === 'cut') {
-        snake.shrink(3);
+    } else if (item.type === SPECIAL_TYPES.INVINCIBLE) {
+        snake.invincibleTimer = 50;
+    } else if (item.type === SPECIAL_TYPES.DOUBLE) {
+        snake.doubleScoreTimer = 100;
+    } else if (item.type === SPECIAL_TYPES.MAGNET) {
+        snake.magnetTimer = 100;
     }
 }
 
@@ -189,14 +196,20 @@ function updateHUD() {
     scoreDisplay.textContent = score;
     levelDisplay.textContent = levelManager.currentLevelIndex + 1;
     
-    let powerText = "NONE";
-    if (snake.isGhost) powerText = "GHOST";
-    else if (snake.speedMultiplier < 1) powerText = "SLOW";
+    let powers = [];
+    if (snake.invincibleTimer > 0) powers.push("INVINCIBLE");
+    if (snake.doubleScoreTimer > 0) powers.push("DOUBLE SCORE");
+    if (snake.magnetTimer > 0) powers.push("MAGNET");
+    if (snake.speedMultiplier < 1) powers.push("SLOW");
+
+    let powerText = powers.length > 0 ? powers.join(" + ") : "NONE";
     
     powerDisplay.textContent = powerText;
     
-    if (snake.isGhost) powerDisplay.style.color = '#fff';
-    else if (snake.speedMultiplier < 1) powerDisplay.style.color = '#0ff';
+    if (powers.includes("INVINCIBLE")) powerDisplay.style.color = '#fff';
+    else if (powers.includes("DOUBLE SCORE")) powerDisplay.style.color = '#f0f';
+    else if (powers.includes("MAGNET")) powerDisplay.style.color = '#aaa';
+    else if (powers.includes("SLOW")) powerDisplay.style.color = '#0ff';
     else powerDisplay.style.color = '#f00';
 }
 
